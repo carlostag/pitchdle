@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pitchdle - Entrenamiento Auditivo Diario</title>
+  
+  <!-- Google Fonts para tipografía premium -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================================================
+       SISTEMA DE DISEÑO Y CONFIGURACIÓN GLOBAL (CSS)
+       ========================================================================== */
+    :root {
+      --bg-gradient: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.4);
+      --danger: #ef4444;
+      --slate-panel: rgba(30, 41, 59, 0.4);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --white-key-bg: linear-gradient(to bottom, #ffffff 0%, #f1f5f9 85%, #cbd5e1 100%);
+      --black-key-bg: linear-gradient(to bottom, #1e293b 0%, #0f172a 80%, #020617 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow-x: hidden;
+      padding: 10px 15px;
+    }
+
+    /* Contenedor principal responsive */
+    .app-container {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      flex-grow: 1;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    /* ==========================================================================
+       CABECERA
+       ========================================================================== */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-color);
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(to right, #818cf8, #c084fc, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: var(--slate-panel);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: scale(1.05);
+    }
+
+    /* ==========================================================================
+       ZONA DE REPRODUCCIÓN Y VISUALIZADOR
+       ========================================================================== */
+    .playback-section {
+      background: var(--slate-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 15px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    /* Canvas para el osciloscopio real de Web Audio */
+    #visualizer {
+      width: 100%;
+      height: 60px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+    }
+
+    .play-btn {
+      background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+      border: none;
+      color: white;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      font-size: 1.6rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--primary-glow);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      z-index: 2;
+    }
+
+    .play-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 30px rgba(99, 102, 241, 0.7);
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .play-btn-pulse {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: var(--primary);
+      opacity: 0.4;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .play-btn.playing + .play-btn-pulse {
+      animation: pulse-ring 1.5s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.5; }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+    }
+
+    .playback-info {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 300;
+    }
+
+    /* ==========================================================================
+       TABLERO DE INTENTOS
+       ========================================================================== */
+    .attempts-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+      flex-grow: 1;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .attempt-row {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      height: 48px;
+      padding: 0 15px;
+      transition: all 0.5s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .attempt-row.active-guess {
+      border: 1px solid var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+    }
+
+    .attempt-row.correct {
+      border: 1px solid var(--success);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.2) 100%);
+      animation: pop-in 0.4s ease;
+    }
+
+    .attempt-row.incorrect {
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(30, 41, 59, 0.6);
+      animation: shake 0.4s ease;
+    }
+
+    .attempt-num {
+      width: 25px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .attempt-note {
+      flex-grow: 1;
+      font-weight: 600;
+      font-size: 1.1rem;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .note-eng-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 400;
+    }
+
+    .attempt-feedback {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .attempt-feedback.up {
+      color: #fb7185; /* Rosa claro */
+      background: rgba(251, 113, 133, 0.1);
+    }
+
+    .attempt-feedback.down {
+      color: #60a5fa; /* Azul claro */
+      background: rgba(96, 165, 250, 0.1);
+    }
+
+    .attempt-feedback.ok {
+      color: var(--success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-4px); }
+      40%, 80% { transform: translateX(4px); }
+    }
+
+    /* ==========================================================================
+       SECCIÓN DE CONTROL: NOTA SELECCIONADA Y BOTÓN ENVIAR
+       ========================================================================== */
+    .controls-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--slate-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 12px 20px;
+      backdrop-filter: blur(12px);
+      min-height: 64px;
+      width: 100%;
+    }
+
+    .selection-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .selection-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .selection-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .submit-btn {
+      background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+      border: none;
+      color: white;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px var(--success-glow);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+    }
+
+    .submit-btn:disabled {
+      background: #334155;
+      color: #64748b;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ==========================================================================
+       TECLADO DE PIANO
+       ========================================================================== */
+    .piano-section {
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    .piano-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 5px;
+    }
+
+    .piano-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    .toggle-labels-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-labels-btn:hover {
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .piano {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 180px;
+      background: #020617;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      user-select: none;
+    }
+
+    /* Teclas blancas */
+    .key.white {
+      width: calc(100% / 7);
+      height: 100%;
+      background: var(--white-key-bg);
+      border-right: 1px solid #94a3b8;
+      border-bottom: 5px solid #cbd5e1;
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 12px;
+      cursor: pointer;
+      z-index: 1;
+      transition: background 0.1s, border-bottom-color 0.1s, transform 0.05s;
+    }
+
+    .key.white:last-child {
+      border-right: none;
+    }
+
+    .key.white:active, .key.white.playing-audio {
+      background: linear-gradient(to bottom, #e0e7ff 0%, #c7d2fe 100%);
+      border-bottom-color: #a5b4fc;
+    }
+
+    .key.white.selected {
+      background: linear-gradient(to bottom, #cbd5e1 0%, #a5b4fc 60%, #6366f1 100%);
+      border-bottom-color: #4f46e5;
+    }
+
+    /* Teclas negras */
+    .key.black {
+      position: absolute;
+      width: 9%;
+      height: 60%;
+      background: var(--black-key-bg);
+      border-bottom: 4px solid #020617;
+      border-bottom-left-radius: 4px;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.6);
+      z-index: 2;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      transition: background 0.1s, transform 0.05s;
+    }
+
+    .key.black:active, .key.black.playing-audio {
+      background: linear-gradient(to bottom, #312e81 0%, #1e1b4b 100%);
+      border-bottom-color: #1e1b4b;
+    }
+
+    .key.black.selected {
+      background: linear-gradient(to bottom, #1e1b4b 0%, #4f46e5 80%, #6366f1 100%);
+      border-bottom-color: #4f46e5;
+    }
+
+    /* Posicionamiento específico de las 5 teclas negras en la octava */
+    .key.black[data-note="1"] { left: calc(14.28% - 4.5%); } /* C# */
+    .key.black[data-note="3"] { left: calc(28.57% - 4.5%); } /* D# */
+    .key.black[data-note="6"] { left: calc(57.14% - 4.5%); } /* F# */
+    .key.black[data-note="8"] { left: calc(71.43% - 4.5%); } /* G# */
+    .key.black[data-note="10"] { left: calc(85.71% - 4.5%); } /* A# */
+
+    /* Etiquetas de notas */
+    .key-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-align: center;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .key.white .key-label {
+      color: #475569;
+    }
+
+    .key.black .key-label {
+      color: #94a3b8;
+      font-size: 0.65rem;
+    }
+
+    .key-label-en {
+      font-size: 0.6rem;
+      opacity: 0.7;
+      display: block;
+    }
+
+    /* Mostrar / Ocultar etiquetas */
+    .piano.hide-labels .key-label {
+      opacity: 0;
+    }
+
+    /* Indicadores visuales de intentos */
+    .key.guessed-wrong::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--danger);
+      box-shadow: 0 0 6px var(--danger);
+    }
+    
+    .key.guessed-correct::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+    }
+
+    /* ==========================================================================
+       MODALES Y POPUPS
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      width: 100%;
+      max-width: 420px;
+      padding: 25px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      transform: translateY(20px);
+      transition: transform 0.3s ease;
+      position: relative;
+    }
+
+    .modal-overlay.open .modal-content {
+      transform: translateY(0);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: all 0.2s ease;
+    }
+
+    .close-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .modal-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 15px;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    /* Estilos del Modal de Ayuda */
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .help-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .help-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    /* Estilos del Modal de Estadísticas */
+    .stats-summary {
+      display: flex;
+      justify-content: space-between;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .stat-box {
+      flex: 1;
+    }
+
+    .stat-num {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* Distribución de Intentos */
+    .dist-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .dist-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 25px;
+    }
+
+    .dist-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .dist-label {
+      width: 15px;
+      font-weight: 600;
+    }
+
+    .dist-bar-wrapper {
+      flex-grow: 1;
+      background: rgba(255, 255, 255, 0.03);
+      height: 20px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .dist-bar {
+      background: var(--primary);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+      font-weight: 600;
+      color: white;
+      font-size: 0.75rem;
+      border-radius: 4px;
+      min-width: 20px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .dist-bar.current-win {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success-glow);
+    }
+
+    /* Sección Compartir */
+    .share-section {
+      border-top: 1px solid var(--border-color);
+      padding-top: 20px;
+      text-align: center;
+    }
+
+    .share-msg {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .share-btn {
+      background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%);
+      border: none;
+      color: white;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 12px 28px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 15px var(--primary-glow);
+      transition: all 0.2s ease;
+    }
+
+    .share-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 185, 129, 0.95);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      z-index: 10000;
+      transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      font-size: 0.9rem;
+    }
+
+    #toast.show {
+      top: 24px;
+    }
+
+    /* ==========================================================================
+       CONFETTI CANVAS Y RESPONSIVIDAD
+       ========================================================================== */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    @media (max-height: 650px) {
+      .piano {
+        height: 140px;
+      }
+      .playback-section {
+        padding: 10px;
+      }
+      #visualizer {
+        height: 40px;
+      }
+      .play-btn {
+        width: 55px;
+        height: 55px;
+        font-size: 1.3rem;
+      }
+      .attempt-row {
+        height: 38px;
+        font-size: 0.9rem;
+      }
+      .attempt-note {
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas para partículas de Confeti al ganar -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Banner de Notificación Ligera (Toast) -->
+  <div id="toast">
+    <span id="toast-text"></span>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- CABECERA -->
+    <header>
+      <h1>PITCHDLE</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="open-help-btn" aria-label="Cómo jugar">❓</button>
+        <button class="icon-btn" id="open-stats-btn" aria-label="Estadísticas">📊</button>
+      </div>
+    </header>
+
+    <!-- ÁREA DE REPRODUCCIÓN (RETO DIARIO) -->
+    <section class="playback-section">
+      <!-- Visualizador animado en canvas -->
+      <canvas id="visualizer"></canvas>
+      
+      <button class="play-btn" id="play-target-btn" aria-label="Escuchar nota del día">
+        🔊
+      </button>
+      <div class="play-btn-pulse"></div>
+      
+      <div class="playback-info" id="playback-status">
+        Pulsa para escuchar el tono del día
+      </div>
+    </section>
+
+    <!-- TABLERO DE INTENTOS -->
+    <section class="attempts-grid" id="attempts-board">
+      <!-- Filas de intentos generadas dinámicamente -->
+    </section>
+
+    <!-- BARRA DE CONTROL DE SELECCIÓN -->
+    <section class="controls-section">
+      <div class="selection-info">
+        <span class="selection-label">Tu selección</span>
+        <span class="selection-value" id="selected-note-display">-</span>
+      </div>
+      <button class="submit-btn" id="submit-guess-btn" disabled>
+        Adivinar Nota ➔
+      </button>
+    </section>
+
+    <!-- TECLADO DE PIANO -->
+    <section class="piano-section">
+      <div class="piano-actions">
+        <span class="piano-title">Toca e identifica</span>
+        <button class="toggle-labels-btn" id="toggle-labels-btn">Ocultar Notas</button>
+      </div>
+      
+      <div class="piano" id="piano-keyboard">
+        <!-- TECLAS BLANCAS Y NEGRAS ORGANIZADAS POR INTERVALOS (C4 a B4) -->
+        <div class="key white" data-note="0">
+          <span class="key-label">Do <span class="key-label-en">C</span></span>
+        </div>
+        <div class="key black" data-note="1">
+          <span class="key-label">Do# <span class="key-label-en">C#</span></span>
+        </div>
+        
+        <div class="key white" data-note="2">
+          <span class="key-label">Re <span class="key-label-en">D</span></span>
+        </div>
+        <div class="key black" data-note="3">
+          <span class="key-label">Re# <span class="key-label-en">D#</span></span>
+        </div>
+        
+        <div class="key white" data-note="4">
+          <span class="key-label">Mi <span class="key-label-en">E</span></span>
+        </div>
+        
+        <div class="key white" data-note="5">
+          <span class="key-label">Fa <span class="key-label-en">F</span></span>
+        </div>
+        <div class="key black" data-note="6">
+          <span class="key-label">Fa# <span class="key-label-en">F#</span></span>
+        </div>
+        
+        <div class="key white" data-note="7">
+          <span class="key-label">Sol <span class="key-label-en">G</span></span>
+        </div>
+        <div class="key black" data-note="8">
+          <span class="key-label">Sol# <span class="key-label-en">G#</span></span>
+        </div>
+        
+        <div class="key white" data-note="9">
+          <span class="key-label">La <span class="key-label-en">A</span></span>
+        </div>
+        <div class="key black" data-note="10">
+          <span class="key-label">La# <span class="key-label-en">La#</span></span>
+        </div>
+        
+        <div class="key white" data-note="11">
+          <span class="key-label">Si <span class="key-label-en">B</span></span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL DE AYUDA (CÓMO JUGAR) -->
+  <div class="modal-overlay" id="help-modal">
+    <div class="modal-content">
+      <button class="close-btn" id="close-help-btn">&times;</button>
+      <h2 class="modal-title">Cómo Jugar Pitchdle</h2>
+      <ul class="help-list">
+        <li class="help-item">
+          <span class="help-icon">🔊</span>
+          <span>Pulsa el botón superior para escuchar la <strong>nota musical del día</strong>. Puedes oírla cuantas veces quieras.</span>
+        </li>
+        <li class="help-item">
+          <span class="help-icon">🎹</span>
+          <span>Selecciona tu respuesta en el teclado del piano. Durante el juego, las teclas son silenciosas para evaluar tu oído absoluto (se activará el sonido para tocar libremente cuando termine la partida).</span>
+        </li>
+        <li class="help-item">
+          <span class="help-icon">✔️</span>
+          <span>Selecciona una tecla y pulsa <strong>"Adivinar Nota"</strong>. Tienes <strong>5 intentos</strong> para acertar.</span>
+        </li>
+        <li class="help-item">
+          <span class="help-icon">⬆️</span>
+          <span>Si fallas y la nota correcta es <strong>más aguda</strong> (frecuencia más alta), verás una flecha roja hacia arriba.</span>
+        </li>
+        <li class="help-item">
+          <span class="help-icon">⬇️</span>
+          <span>Si fallas y la nota correcta es <strong>más grave</strong> (frecuencia más baja), verás una flecha azul hacia abajo.</span>
+        </li>
+        <li class="help-item">
+          <span class="help-icon">🟩</span>
+          <span>¡Acierta la nota para ganar y compartir tu racha diaria en redes sociales sin revelar la respuesta!</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MODAL DE ESTADÍSTICAS -->
+  <div class="modal-overlay" id="stats-modal">
+    <div class="modal-content">
+      <button class="close-btn" id="close-stats-btn">&times;</button>
+      <h2 class="modal-title">Estadísticas</h2>
+      
+      <div class="stats-summary">
+        <div class="stat-box">
+          <div class="stat-num" id="stat-played">0</div>
+          <div class="stat-label">Jugadas</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-win-pct">0%</div>
+          <div class="stat-label">% Victorias</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-streak">0</div>
+          <div class="stat-label">Racha Act.</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-max-streak">0</div>
+          <div class="stat-label">Racha Máx</div>
+        </div>
+      </div>
+
+      <h3 class="dist-title">Distribución de Intentos</h3>
+      <div class="dist-container" id="dist-graph">
+        <div class="dist-row">
+          <span class="dist-label">1</span>
+          <div class="dist-bar-wrapper">
+            <div class="dist-bar" data-attempt="1">0</div>
+          </div>
+        </div>
+        <div class="dist-row">
+          <span class="dist-label">2</span>
+          <div class="dist-bar-wrapper">
+            <div class="dist-bar" data-attempt="2">0</div>
+          </div>
+        </div>
+        <div class="dist-row">
+          <span class="dist-label">3</span>
+          <div class="dist-bar-wrapper">
+            <div class="dist-bar" data-attempt="3">0</div>
+          </div>
+        </div>
+        <div class="dist-row">
+          <span class="dist-label">4</span>
+          <div class="dist-bar-wrapper">
+            <div class="dist-bar" data-attempt="4">0</div>
+          </div>
+        </div>
+        <div class="dist-row">
+          <span class="dist-label">5</span>
+          <div class="dist-bar-wrapper">
+            <div class="dist-bar" data-attempt="5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="share-section" id="share-section" style="display: none;">
+        <div class="share-msg" id="game-outcome-msg"></div>
+        <button class="share-btn" id="share-results-btn">
+          Compartir Resultado 📋
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC (JAVASCRIPT) -->
+  <script>
+    // ==========================================================================
+    // 1. CONSTANTES Y MAESTRO DE NOTAS (C4 a B4)
+    // ==========================================================================
+    const NOTES = [
+      { name: "Do", nameEn: "C", freq: 261.63, acc: false, label: "C4" },
+      { name: "Do#", nameEn: "C#", freq: 277.18, acc: true, label: "C#4" },
+      { name: "Re", nameEn: "D", freq: 293.66, acc: false, label: "D4" },
+      { name: "Re#", nameEn: "D#", freq: 311.13, acc: true, label: "D#4" },
+      { name: "Mi", nameEn: "E", freq: 329.63, acc: false, label: "E4" },
+      { name: "Fa", nameEn: "F", freq: 349.23, acc: false, label: "F4" },
+      { name: "Fa#", nameEn: "F#", freq: 369.99, acc: true, label: "F#4" },
+      { name: "Sol", nameEn: "G", freq: 392.00, acc: false, label: "G4" },
+      { name: "Sol#", nameEn: "G#", freq: 415.30, acc: true, label: "G#4" },
+      { name: "La", nameEn: "A", freq: 440.00, acc: false, label: "A4" },
+      { name: "La#", nameEn: "A#", freq: 466.16, acc: true, label: "A#4" },
+      { name: "Si", nameEn: "B", freq: 493.88, acc: false, label: "B4" }
+    ];
+
+    const MAX_ATTEMPTS = 5;
+    const DAILY_STATE_KEY = "pitchdle_daily_state";
+    const STATS_KEY = "pitchdle_stats";
+
+    // ==========================================================================
+    // 2. WEB AUDIO API SYNTHESIZER
+    // ==========================================================================
+    let audioCtx = null;
+    let analyserNode = null;
+    let dataArray = null;
+
+    /**
+     * Inicializa y recupera el contexto de audio nativo.
+     */
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Crear el analizador para el osciloscopio visual
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 256;
+        analyserNode.connect(audioCtx.destination);
+      }
+      
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    /**
+     * Sintetiza un sonido de piano eléctrico suave usando la API Web Audio.
+     */
+    function playSynthNote(freq, duration = 1.2, startTime = null) {
+      const ctx = getAudioContext();
+      const now = startTime !== null ? startTime : ctx.currentTime;
+
+      // Generar dos osciladores para lograr un sonido cálido y rico
+      const oscFundamental = ctx.createOscillator(); 
+      const oscOvertone = ctx.createOscillator();    
+      
+      oscFundamental.type = 'triangle';
+      oscOvertone.type = 'sine';
+      
+      oscFundamental.frequency.setValueAtTime(freq, now);
+      oscOvertone.frequency.setValueAtTime(freq * 2, now); 
+
+      const gainFund = ctx.createGain();
+      const gainOver = ctx.createGain();
+      
+      gainFund.gain.setValueAtTime(0.55, now);
+      gainOver.gain.setValueAtTime(0.12, now);
+
+      const mainGainNode = ctx.createGain();
+      
+      const lowpassFilter = ctx.createBiquadFilter();
+      lowpassFilter.type = 'lowpass';
+      lowpassFilter.frequency.setValueAtTime(1100, now);
+
+      // Aplicar envolvente de amplitud ADSR
+      mainGainNode.gain.setValueAtTime(0, now);
+      mainGainNode.gain.linearRampToValueAtTime(0.8, now + 0.04);
+      mainGainNode.gain.exponentialRampToValueAtTime(0.35, now + 0.22);
+      mainGainNode.gain.setValueAtTime(0.35, now + duration - 0.25);
+      mainGainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      // Conexiones de audio
+      oscFundamental.connect(gainFund);
+      oscOvertone.connect(gainOver);
+      
+      gainFund.connect(lowpassFilter);
+      gainOver.connect(lowpassFilter);
+      
+      lowpassFilter.connect(mainGainNode);
+      mainGainNode.connect(analyserNode); 
+
+      // Encendido y apagado de osciladores
+      oscFundamental.start(now);
+      oscOvertone.start(now);
+      
+      oscFundamental.stop(now + duration);
+      oscOvertone.stop(now + duration);
+    }
+
+    /**
+     * Toca un acorde Mayor arpegiado al ganar.
+     */
+    function playVictoryChord(rootIndex) {
+      const ctx = getAudioContext();
+      const now = ctx.currentTime;
+      
+      const rootNote = NOTES[rootIndex];
+      const thirdIndex = rootIndex + 4;
+      const fifthIndex = rootIndex + 7;
+      
+      const f1 = rootNote.freq;
+      const f2 = thirdIndex < 12 ? NOTES[thirdIndex].freq : NOTES[thirdIndex - 12].freq * 2;
+      const f3 = fifthIndex < 12 ? NOTES[fifthIndex].freq : NOTES[fifthIndex - 12].freq * 2;
+      const f4 = rootNote.freq * 2;
+      
+      const chordFrequencies = [f1, f2, f3, f4];
+      
+      chordFrequencies.forEach((freq, idx) => {
+        const noteStartTime = now + idx * 0.06;
+        playSynthNote(freq, 1.6 - idx * 0.06, noteStartTime);
+      });
+    }
+
+    // ==========================================================================
+    // 3. SEED GENERATOR DE RETO DIARIO
+    // ==========================================================================
+    
+    function getLocalDateString() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getDailyNoteIndex(dateStr) {
+      let hash = 0;
+      for (let i = 0; i < dateStr.length; i++) {
+        hash = dateStr.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      
+      let seed = Math.abs(hash);
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed % 12;
+    }
+
+    // ==========================================================================
+    // 4. MOTOR ESTATAL Y CARGA DE DATOS (LOCALSTORAGE)
+    // ==========================================================================
+    let gameState = {
+      date: "",
+      guesses: [],
+      status: "playing"
+    };
+
+    let gameStats = {
+      gamesPlayed: 0,
+      gamesWon: 0,
+      streakCurrent: 0,
+      streakMax: 0,
+      guessDistribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+    };
+
+    let targetNoteIndex = 0;
+    let selectedNoteIndex = null;
+
+    function initGame() {
+      const todayStr = getLocalDateString();
+      targetNoteIndex = getDailyNoteIndex(todayStr);
+
+      // Cargar estadísticas
+      const savedStats = localStorage.getItem(STATS_KEY);
+      if (savedStats) {
+        gameStats = JSON.parse(savedStats);
+      }
+
+      // Cargar estado diario
+      const savedState = localStorage.getItem(DAILY_STATE_KEY);
+      if (savedState) {
+        const parsedState = JSON.parse(savedState);
+        if (parsedState.date === todayStr) {
+          gameState = parsedState;
+        } else {
+          resetDailyState(todayStr);
+        }
+      } else {
+        resetDailyState(todayStr);
+      }
+
+      renderBoard();
+      updateKeyboardGuessedMarkers();
+      
+      if (gameState.status !== "playing") {
+        updateStatsUI();
+        setTimeout(() => openModal(statsModal), 800);
+      }
+    }
+
+    function resetDailyState(dateStr) {
+      gameState = {
+        date: dateStr,
+        guesses: [],
+        status: "playing"
+      };
+      saveGameState();
+    }
+
+    function saveGameState() {
+      localStorage.setItem(DAILY_STATE_KEY, JSON.stringify(gameState));
+    }
+
+    function saveStats() {
+      localStorage.setItem(STATS_KEY, JSON.stringify(gameStats));
+    }
+
+    // ==========================================================================
+    // 5. RENDERIZADO VISUAL
+    // ==========================================================================
+    const attemptsBoard = document.getElementById("attempts-board");
+    const selectedNoteDisplay = document.getElementById("selected-note-display");
+    const submitGuessBtn = document.getElementById("submit-guess-btn");
+    const keyboardKeys = document.querySelectorAll(".piano .key");
+
+    function renderBoard() {
+      attemptsBoard.innerHTML = "";
+      
+      for (let i = 0; i < MAX_ATTEMPTS; i++) {
+        const row = document.createElement("div");
+        row.className = "attempt-row";
+        row.id = `row-${i}`;
+        
+        const numSpan = document.createElement("span");
+        numSpan.className = "attempt-num";
+        numSpan.textContent = `${i + 1}`;
+        row.appendChild(numSpan);
+
+        const guessIndex = gameState.guesses[i];
+        
+        if (guessIndex !== undefined) {
+          const guessedNote = NOTES[guessIndex];
+          
+          const noteContainer = document.createElement("div");
+          noteContainer.className = "attempt-note";
+          noteContainer.innerHTML = `${guessedNote.name} <span class="note-eng-label">${guessedNote.label}</span>`;
+          row.appendChild(noteContainer);
+
+          const feedback = document.createElement("span");
+          
+          if (guessIndex === targetNoteIndex) {
+            row.classList.add("correct");
+            feedback.className = "attempt-feedback ok";
+            feedback.innerHTML = "✅ ¡Acertaste!";
+          } else {
+            row.classList.add("incorrect");
+            feedback.className = "attempt-feedback";
+            
+            if (targetNoteIndex > guessIndex) {
+              feedback.classList.add("up");
+              feedback.innerHTML = "⬆️ Más Aguda";
+            } else {
+              feedback.classList.add("down");
+              feedback.innerHTML = "⬇️ Más Grave";
+            }
+          }
+          row.appendChild(feedback);
+        } else {
+          if (i === gameState.guesses.length && gameState.status === "playing") {
+            row.classList.add("active-guess");
+          }
+          const emptyLabel = document.createElement("div");
+          emptyLabel.className = "attempt-note";
+          emptyLabel.style.color = "var(--text-muted)";
+          emptyLabel.style.fontWeight = "300";
+          emptyLabel.textContent = i === gameState.guesses.length && gameState.status === "playing" ? "Esperando nota..." : "";
+          row.appendChild(emptyLabel);
+        }
+
+        attemptsBoard.appendChild(row);
+      }
+    }
+
+    function updateKeyboardGuessedMarkers() {
+      keyboardKeys.forEach(k => {
+        k.classList.remove("guessed-wrong", "guessed-correct");
+      });
+
+      gameState.guesses.forEach(guessIdx => {
+        const key = document.querySelector(`.piano .key[data-note="${guessIdx}"]`);
+        if (key) {
+          if (guessIdx === targetNoteIndex) {
+            key.classList.add("guessed-correct");
+          } else {
+            key.classList.add("guessed-wrong");
+          }
+        }
+      });
+    }
+
+    function selectNote(index) {
+      if (gameState.status !== "playing") return;
+      
+      selectedNoteIndex = index;
+      
+      keyboardKeys.forEach(k => k.classList.remove("selected"));
+      
+      const key = document.querySelector(`.piano .key[data-note="${index}"]`);
+      if (key) key.classList.add("selected");
+
+      const note = NOTES[index];
+      selectedNoteDisplay.textContent = `${note.name} (${note.label})`;
+      submitGuessBtn.disabled = false;
+    }
+
+    // ==========================================================================
+    // 6. ACCIONES DE JUEGO
+    // ==========================================================================
+    const playTargetBtn = document.getElementById("play-target-btn");
+    const playbackStatus = document.getElementById("playback-status");
+
+    playTargetBtn.addEventListener("click", () => {
+      getAudioContext();
+      
+      playTargetBtn.classList.add("playing");
+      playbackStatus.textContent = "Reproduciendo reto...";
+      
+      const targetNote = NOTES[targetNoteIndex];
+      playSynthNote(targetNote.freq, 1.4);
+      
+      setTimeout(() => {
+        playTargetBtn.classList.remove("playing");
+        playbackStatus.textContent = "Escucha la nota del día";
+      }, 1400);
+    });
+
+    submitGuessBtn.addEventListener("click", () => {
+      if (selectedNoteIndex === null || gameState.status !== "playing") return;
+      
+      getAudioContext();
+
+      const guessIdx = selectedNoteIndex;
+      gameState.guesses.push(guessIdx);
+
+      if (guessIdx === targetNoteIndex) {
+        gameState.status = "won";
+        playVictoryChord(targetNoteIndex);
+        launchConfetti();
+        updateStatsData(true);
+        showToast("¡Impresionante! Oído absoluto de acero. 🎉");
+      } else {
+        playSynthNote(NOTES[guessIdx].freq, 1.0);
+        
+        if (gameState.guesses.length >= MAX_ATTEMPTS) {
+          gameState.status = "lost";
+          updateStatsData(false);
+          showToast(`Fin del juego. La nota era ${NOTES[targetNoteIndex].name} (${NOTES[targetNoteIndex].label}).`);
+        }
+      }
+
+      saveGameState();
+      renderBoard();
+      updateKeyboardGuessedMarkers();
+
+      selectedNoteIndex = null;
+      selectedNoteDisplay.textContent = "-";
+      submitGuessBtn.disabled = true;
+      keyboardKeys.forEach(k => k.classList.remove("selected"));
+
+      if (gameState.status !== "playing") {
+        updateStatsUI();
+        setTimeout(() => {
+          openModal(statsModal);
+        }, 1800);
+      }
+    });
+
+    function updateStatsData(won) {
+      gameStats.gamesPlayed += 1;
+      
+      if (won) {
+        gameStats.gamesWon += 1;
+        gameStats.streakCurrent += 1;
+        if (gameStats.streakCurrent > gameStats.streakMax) {
+          gameStats.streakMax = gameStats.streakCurrent;
+        }
+        
+        const attemptsUsed = gameState.guesses.length;
+        gameStats.guessDistribution[attemptsUsed] = (gameStats.guessDistribution[attemptsUsed] || 0) + 1;
+      } else {
+        gameStats.streakCurrent = 0;
+      }
+      
+      saveStats();
+    }
+
+    function updateStatsUI() {
+      document.getElementById("stat-played").textContent = gameStats.gamesPlayed;
+      
+      const winPct = gameStats.gamesPlayed > 0 
+        ? Math.round((gameStats.gamesWon / gameStats.gamesPlayed) * 100) 
+        : 0;
+      document.getElementById("stat-win-pct").textContent = `${winPct}%`;
+      document.getElementById("stat-streak").textContent = gameStats.streakCurrent;
+      document.getElementById("stat-max-streak").textContent = gameStats.streakMax;
+
+      const distributions = Object.values(gameStats.guessDistribution);
+      const maxVal = Math.max(...distributions, 1);
+
+      for (let i = 1; i <= MAX_ATTEMPTS; i++) {
+        const val = gameStats.guessDistribution[i] || 0;
+        const pct = (val / maxVal) * 100;
+        const bar = document.querySelector(`.dist-bar[data-attempt="${i}"]`);
+        
+        if (bar) {
+          bar.style.width = `${Math.max(pct, 8)}%`;
+          bar.textContent = val;
+          
+          const currentAttempts = gameState.guesses.length;
+          if (gameState.status === "won" && currentAttempts === i) {
+            bar.classList.add("current-win");
+          } else {
+            bar.classList.remove("current-win");
+          }
+        }
+      }
+
+      const shareSection = document.getElementById("share-section");
+      const outcomeMsg = document.getElementById("game-outcome-msg");
+      
+      if (gameState.status !== "playing") {
+        shareSection.style.display = "block";
+        if (gameState.status === "won") {
+          outcomeMsg.innerHTML = `¡Adivinaste en <strong>${gameState.guesses.length}/${MAX_ATTEMPTS}</strong> intentos!`;
+        } else {
+          outcomeMsg.innerHTML = `La nota de hoy era: <strong>${NOTES[targetNoteIndex].name} (${NOTES[targetNoteIndex].label})</strong>`;
+        }
+      } else {
+        shareSection.style.display = "none";
+      }
+    }
+
+    // ==========================================================================
+    // 7. PIANO TECLADO EVENTOS
+    // ==========================================================================
+    keyboardKeys.forEach(key => {
+      const noteIdx = parseInt(key.getAttribute("data-note"), 10);
+      
+      const handlePianoInteraction = (e) => {
+        e.preventDefault();
+        
+        getAudioContext();
+
+        if (gameState.status !== "playing") {
+          // Si el juego ha terminado, permitimos tocar el piano libremente con sonido
+          const freq = NOTES[noteIdx].freq;
+          playSynthNote(freq, 1.0);
+          
+          key.classList.add("playing-audio");
+          setTimeout(() => key.classList.remove("playing-audio"), 150);
+        }
+
+        selectNote(noteIdx);
+      };
+
+      key.addEventListener("mousedown", handlePianoInteraction);
+      key.addEventListener("touchstart", handlePianoInteraction, { passive: false });
+    });
+
+    const toggleLabelsBtn = document.getElementById("toggle-labels-btn");
+    const pianoKeyboard = document.getElementById("piano-keyboard");
+    
+    let labelsVisible = true;
+    toggleLabelsBtn.addEventListener("click", () => {
+      labelsVisible = !labelsVisible;
+      if (labelsVisible) {
+        pianoKeyboard.classList.remove("hide-labels");
+        toggleLabelsBtn.textContent = "Ocultar Notas";
+      } else {
+        pianoKeyboard.classList.add("hide-labels");
+        toggleLabelsBtn.textContent = "Mostrar Notas";
+      }
+    });
+
+    // ==========================================================================
+    // 8. DISEÑO E COMPARTIR RESULTADO
+    // ==========================================================================
+    const shareBtn = document.getElementById("share-results-btn");
+
+    shareBtn.addEventListener("click", () => {
+      const textToShare = generateShareText();
+      
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToShare)
+          .then(() => showToast("¡Copiado al portapapeles! 📋"))
+          .catch(() => fallbackCopyToClipboard(textToShare));
+      } else {
+        fallbackCopyToClipboard(textToShare);
+      }
+    });
+
+    function generateShareText() {
+      const todayStr = getLocalDateString();
+      const attemptsCount = gameState.status === "won" ? gameState.guesses.length : "X";
+      
+      let shareText = `Pitchdle ${todayStr} (${attemptsCount}/${MAX_ATTEMPTS})\n\n`;
+      
+      gameState.guesses.forEach(guessIdx => {
+        if (guessIdx === targetNoteIndex) {
+          shareText += "🟩 ✅\n";
+        } else {
+          if (targetNoteIndex > guessIdx) {
+            shareText += "⬛ ⬆️\n";
+          } else {
+            shareText += "⬛ ⬇️\n";
+          }
+        }
+      });
+      
+      shareText += "\nJuega en: https://pitchdle.com";
+      return shareText;
+    }
+
+    function fallbackCopyToClipboard(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast("¡Copiado al portapapeles! 📋");
+      } catch (err) {
+        showToast("Error al copiar. Copia el resultado manualmente.");
+      }
+      document.body.removeChild(textArea);
+    }
+
+    const toast = document.getElementById("toast");
+    const toastText = document.getElementById("toast-text");
+    let toastTimeout = null;
+
+    function showToast(message) {
+      clearTimeout(toastTimeout);
+      toastText.textContent = message;
+      toast.classList.add("show");
+      
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2500);
+    }
+
+    // ==========================================================================
+    // 9. EVENTOS DE MODALES
+    // ==========================================================================
+    const helpModal = document.getElementById("help-modal");
+    const statsModal = document.getElementById("stats-modal");
+    
+    const openHelpBtn = document.getElementById("open-help-btn");
+    const openStatsBtn = document.getElementById("open-stats-btn");
+    
+    const closeHelpBtn = document.getElementById("close-help-btn");
+    const closeStatsBtn = document.getElementById("close-stats-btn");
+
+    function openModal(modal) {
+      modal.classList.add("open");
+      if (modal === statsModal) {
+        updateStatsUI();
+      }
+    }
+
+    function closeModal(modal) {
+      modal.classList.remove("open");
+    }
+
+    openHelpBtn.addEventListener("click", () => openModal(helpModal));
+    openStatsBtn.addEventListener("click", () => openModal(statsModal));
+    
+    closeHelpBtn.addEventListener("click", () => closeModal(helpModal));
+    closeStatsBtn.addEventListener("click", () => closeModal(statsModal));
+
+    [helpModal, statsModal].forEach(modal => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+          closeModal(modal);
+        }
+      });
+    });
+
+    // ==========================================================================
+    // 10. ANIMACIONES DE CANVAS (VISUALIZADOR Y CONFETTI)
+    // ==========================================================================
+    
+    // --- OSCILOSCOPIO ---
+    const visualizer = document.getElementById("visualizer");
+    const visCtx = visualizer.getContext("2d");
+
+    function resizeVisualizer() {
+      visualizer.width = visualizer.clientWidth;
+      visualizer.height = visualizer.clientHeight;
+    }
+    window.addEventListener("resize", resizeVisualizer);
+    resizeVisualizer();
+
+    function renderOscilloscope() {
+      requestAnimationFrame(renderOscilloscope);
+      
+      const w = visualizer.width;
+      const h = visualizer.height;
+      
+      visCtx.clearRect(0, 0, w, h);
+      
+      if (!analyserNode || !audioCtx) {
+        visCtx.lineWidth = 2;
+        visCtx.strokeStyle = "rgba(99, 102, 241, 0.2)";
+        visCtx.beginPath();
+        visCtx.moveTo(0, h / 2);
+        
+        const timeFactor = Date.now() * 0.002;
+        const amplitude = 3;
+        
+        for (let x = 0; x < w; x++) {
+          const y = h / 2 + Math.sin(x * 0.03 + timeFactor) * amplitude;
+          visCtx.lineTo(x, y);
+        }
+        visCtx.stroke();
+        return;
+      }
+
+      const bufferLength = analyserNode.frequencyBinCount;
+      if (!dataArray) {
+        dataArray = new Uint8Array(bufferLength);
+      }
+      analyserNode.getByteTimeDomainData(dataArray);
+
+      visCtx.lineWidth = 3;
+      visCtx.shadowBlur = 10;
+      visCtx.shadowColor = "rgba(99, 102, 241, 0.8)";
+      
+      const gradient = visCtx.createLinearGradient(0, 0, w, 0);
+      gradient.addColorStop(0, "#818cf8");
+      gradient.addColorStop(0.5, "#c084fc");
+      gradient.addColorStop(1, "#6366f1");
+      
+      visCtx.strokeStyle = gradient;
+      visCtx.beginPath();
+
+      const sliceWidth = w / bufferLength;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        const v = dataArray[i] / 128.0;
+        const y = v * (h / 2);
+
+        if (i === 0) {
+          visCtx.moveTo(x, y);
+        } else {
+          visCtx.lineTo(x, y);
+        }
+        x += sliceWidth;
+      }
+
+      visCtx.lineTo(w, h / 2);
+      visCtx.stroke();
+      visCtx.shadowBlur = 0;
+    }
+
+    renderOscilloscope();
+
+    // --- MOTOR CONFETTI ---
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confCtx = confettiCanvas.getContext("2d");
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfetti);
+    resizeConfetti();
+
+    function launchConfetti() {
+      const colors = ['#f43f5e', '#3b82f6', '#10b981', '#eab308', '#a855f7', '#6366f1'];
+      const particles = [];
+      
+      for (let i = 0; i < 140; i++) {
+        particles.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * -confettiCanvas.height - 20,
+          r: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.random() * 10 - 5,
+          tiltAngleIncremental: Math.random() * 0.08 + 0.03,
+          tiltAngle: 0,
+          speed: Math.random() * 4 + 3,
+        });
+      }
+
+      let startTime = Date.now();
+      let animId;
+
+      function updateConfetti() {
+        confCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let active = false;
+
+        particles.forEach((p) => {
+          p.tiltAngle += p.tiltAngleIncremental;
+          p.y += p.speed;
+          p.x += Math.sin(p.tiltAngle) * 0.6;
+          p.tilt = Math.sin(p.tiltAngle) * 5;
+
+          confCtx.beginPath();
+          confCtx.lineWidth = p.r;
+          confCtx.strokeStyle = p.color;
+          confCtx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+          confCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+          confCtx.stroke();
+
+          if (p.y < confettiCanvas.height) {
+            active = true;
+          }
+        });
+
+        if (active && Date.now() - startTime < 3500) {
+          animId = requestAnimationFrame(updateConfetti);
+        } else {
+          confCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          cancelAnimationFrame(animId);
+        }
+      }
+
+      updateConfetti();
+    }
+
+    // ==========================================================================
+    // 11. INICIO AL CARGAR EL DOCUMENTO
+    // ==========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      initGame();
+      
+      const savedState = localStorage.getItem(DAILY_STATE_KEY);
+      if (!savedState) {
+        setTimeout(() => openModal(helpModal), 500);
+      }
+    });
+  </script>
+</body>
+</html>
